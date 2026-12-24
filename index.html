@@ -1,0 +1,2619 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Su — လျှို့ဝှက်အချိန်ပို</title>
+  <style>
+    :root {
+      --bg-outer: #050505;
+      --ink-black: #080808;
+      --ink-dark: #121212;
+      --ink-mid: #2a2a2a;
+      --ink-muted: #9a9a9a;
+      --paper-white: #f8f8f8;
+      --pure-white: #ffffff;
+      --tension: 0.2;
+      --glow-alpha: 0.14;
+      --glow-warm: 0;
+      --font-mm: "Pyidaungsu", "Myanmar Text", "Padauk", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-outer);
+      color: var(--paper-white);
+      font-family: var(--font-mm);
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Strict 9:16 Portrait Game Frame */
+    #game-frame {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      background: var(--ink-black);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      isolation: isolate;
+    }
+
+    @media (min-width: 500px) and (min-height: 640px) {
+      #game-frame {
+        height: min(92vh, 860px);
+        width: auto;
+        aspect-ratio: 9 / 16;
+        max-width: 484px;
+        border: 2px solid var(--paper-white);
+        border-radius: 18px;
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+    }
+
+    /* Subtle Manhwa Halftone Texture */
+    .halftone {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+      background-size: 7px 7px;
+    }
+
+    /* Background Layer */
+    #bg-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      background: #0c0c0c;
+    }
+
+    #bg-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: none;
+      transition: opacity 0.45s ease, filter 0.5s ease;
+    }
+
+    #bg-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      transition: background 0.6s ease, filter 0.6s ease;
+    }
+
+    .office-sky {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #161616 0%, #262626 55%, #111111 100%);
+    }
+
+    #bg-fallback.night .office-sky {
+      background: linear-gradient(180deg, #0b0b0d 0%, #17171c 58%, #09090b 100%);
+    }
+
+    #bg-fallback.blackout .office-sky {
+      background: linear-gradient(180deg, #030305 0%, #090a10 60%, #040406 100%);
+    }
+
+    .office-windows {
+      position: absolute;
+      top: 10%;
+      left: 6%;
+      right: 6%;
+      height: 46%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      opacity: 0.72;
+    }
+
+    .office-win {
+      border: 2px solid rgba(248, 248, 248, 0.2);
+      background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 18px, transparent 18px 26px),
+        linear-gradient(180deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.02) 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .city-lights {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 48%;
+      background:
+        linear-gradient(to top, rgba(255,255,255,0.16) 0%, transparent 100%),
+        repeating-linear-gradient(90deg, transparent 0 12px, rgba(255,255,255,0.08) 12px 24px);
+      clip-path: polygon(0 100%, 0 38%, 18% 38%, 18% 18%, 36% 18%, 36% 52%, 55% 52%, 55% 10%, 76% 10%, 76% 42%, 100% 42%, 100% 100%);
+    }
+
+    .office-desk-line {
+      position: relative;
+      height: 28%;
+      background: linear-gradient(180deg, #161616 0%, #090909 100%);
+      border-top: 2px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .ceiling-lamp {
+      position: absolute;
+      top: 4%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 58%;
+      height: 6px;
+      background: rgba(248, 248, 248, 0.75);
+      box-shadow: 0 0 34px 10px rgba(248, 248, 248, 0.25);
+      transition: opacity 0.25s ease;
+    }
+
+    #bg-fallback.night .ceiling-lamp {
+      opacity: 0.35;
+    }
+
+    #bg-fallback.blackout .ceiling-lamp {
+      opacity: 0;
+    }
+
+    /* Characters Stage */
+    #stage-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+      transition: opacity 0.45s ease;
+    }
+
+    .char-slot {
+      position: absolute;
+      bottom: 18%;
+      width: 56%;
+      height: 70%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transform-origin: bottom center;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease, opacity 0.35s ease;
+    }
+
+    #char-bhone {
+      left: -4%;
+    }
+
+    #char-su {
+      right: -4%;
+    }
+
+    #stage-layer.step-closer #char-bhone {
+      transform: translateX(13%);
+    }
+
+    #stage-layer.step-closer #char-su {
+      transform: translateX(-13%);
+    }
+
+    .char-slot.active {
+      z-index: 4;
+      filter: brightness(1.06) drop-shadow(0 0 18px rgba(255, 255, 255, 0.14));
+      transform: scale(1.04);
+    }
+
+    #stage-layer.step-closer #char-bhone.active {
+      transform: translateX(13%) scale(1.04);
+    }
+
+    #stage-layer.step-closer #char-su.active {
+      transform: translateX(-13%) scale(1.04);
+    }
+
+    .char-slot.dim {
+      z-index: 3;
+      filter: brightness(0.56);
+      transform: scale(0.98);
+    }
+
+    #stage-layer.step-closer #char-bhone.dim {
+      transform: translateX(13%) scale(0.98);
+    }
+
+    #stage-layer.step-closer #char-su.dim {
+      transform: translateX(-13%) scale(0.98);
+    }
+
+    .char-slot.hidden {
+      opacity: 0;
+    }
+
+    .char-img {
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: bottom center;
+      display: none;
+    }
+
+    /* Minimalist Character Silhouette Fallback */
+    .char-fallback {
+      width: 76%;
+      height: 82%;
+      border: 1.5px solid rgba(248, 248, 248, 0.32);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(10, 10, 10, 0.85) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 22%;
+      position: relative;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
+    }
+
+    .char-fallback .sil-head {
+      width: 56px;
+      height: 66px;
+      border-radius: 50% 50% 45% 45%;
+      border: 1.5px solid rgba(248, 248, 248, 0.55);
+      background: #141414;
+      margin-bottom: 10px;
+    }
+
+    .char-fallback .sil-body {
+      width: 78%;
+      height: 55%;
+      border-radius: 42% 42% 0 0;
+      border-top: 1.5px solid rgba(248, 248, 248, 0.55);
+      border-left: 1.5px solid rgba(248, 248, 248, 0.35);
+      border-right: 1.5px solid rgba(248, 248, 248, 0.35);
+      background: linear-gradient(180deg, #1b1b1b 0%, #090909 100%);
+    }
+
+    .char-fallback .sil-label {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border: 1px solid rgba(248, 248, 248, 0.4);
+      background: rgba(8, 8, 8, 0.85);
+      color: var(--paper-white);
+      white-space: nowrap;
+    }
+
+    /* CG Layer */
+    #cg-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      opacity: 0;
+      pointer-events: none;
+      background: #080808;
+      overflow: hidden;
+      transition: opacity 0.65s ease;
+    }
+
+    #cg-layer.show {
+      opacity: 1;
+    }
+
+    #cg-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: none;
+      transform-origin: center;
+    }
+
+    #cg-layer.show #cg-img.ken-burns {
+      animation: kenBurns 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes kenBurns {
+      0% { transform: scale(1.0); }
+      100% { transform: scale(1.08); }
+    }
+
+    #cg-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255,255,255,0.16) 0%, rgba(12,12,12,0.92) 70%),
+        #070707;
+    }
+
+    .cg-panel {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border: 2px solid var(--paper-white);
+      box-shadow: 6px 6px 0 rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      background: rgba(12, 12, 12, 0.88);
+    }
+
+    .cg-panel .cg-tag {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      padding: 3px 10px;
+      border: 1px solid var(--paper-white);
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+
+    .cg-panel .cg-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      line-height: 1.7;
+    }
+
+    .cg-panel .cg-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.7;
+    }
+
+    /* Dynamic Screen-Edge Glow Overlay */
+    #edge-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      transition: box-shadow 0.6s ease, background 0.6s ease, opacity 0.6s ease;
+      box-shadow: inset 0 0 54px rgba(248, 248, 248, var(--glow-alpha));
+    }
+
+    #edge-glow.pulse {
+      animation: glowPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes glowPulse {
+      0%, 100% {
+        box-shadow: inset 0 0 65px rgba(248, 248, 248, calc(var(--glow-alpha) * 0.9)),
+                    inset 0 0 110px rgba(255, 210, 210, calc(var(--glow-warm) * 0.6));
+      }
+      50% {
+        box-shadow: inset 0 0 90px rgba(255, 255, 255, calc(var(--glow-alpha) * 1.45)),
+                    inset 0 0 140px rgba(255, 200, 200, calc(var(--glow-warm) * 1.1));
+      }
+    }
+
+    /* Blackout & White Flash Overlays */
+    #flash-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      background: #000000;
+    }
+
+    #flash-layer.blackout-anim {
+      animation: blackoutFlicker 1.25s ease forwards;
+    }
+
+    @keyframes blackoutFlicker {
+      0% { opacity: 0; background: #000; }
+      12% { opacity: 0.92; background: #000; }
+      20% { opacity: 0.15; background: #000; }
+      32% { opacity: 0.95; background: #000; }
+      42% { opacity: 0.35; background: #000; }
+      55% { opacity: 1; background: #000; }
+      82% { opacity: 1; background: #000; }
+      100% { opacity: 0; background: #000; }
+    }
+
+    #flash-layer.light-on-anim {
+      animation: lightOnFlash 0.95s ease forwards;
+    }
+
+    @keyframes lightOnFlash {
+      0% { opacity: 0; background: #ffffff; }
+      14% { opacity: 0.95; background: #ffffff; }
+      26% { opacity: 0.3; background: #ffffff; }
+      38% { opacity: 1; background: #ffffff; }
+      100% { opacity: 0; background: #ffffff; }
+    }
+
+    /* Top HUD Bar */
+    #hud {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+      background: rgba(8, 8, 8, 0.92);
+      border-bottom: 1.5px solid var(--paper-white);
+      flex-shrink: 0;
+    }
+
+    .hud-badge {
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      padding: 3px 8px;
+      background: var(--paper-white);
+      color: var(--ink-black);
+      border: 1.5px solid var(--paper-white);
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .tension-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .tension-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      font-weight: 700;
+      color: var(--paper-white);
+      line-height: 1;
+    }
+
+    .tension-track {
+      width: 100%;
+      height: 7px;
+      background: #1a1a1a;
+      border: 1px solid var(--paper-white);
+      overflow: hidden;
+    }
+
+    #tension-fill {
+      height: 100%;
+      width: 20%;
+      background: var(--paper-white);
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      min-width: 32px;
+      height: 32px;
+      padding: 0 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--ink-black);
+      color: var(--paper-white);
+      border: 1.5px solid var(--paper-white);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:active {
+      transform: translate(1px, 1px);
+      background: var(--paper-white);
+      color: var(--ink-black);
+    }
+
+    .icon-btn.active {
+      background: var(--paper-white);
+      color: var(--ink-black);
+    }
+
+    /* Main UI Layer (Choices + Dialogue) */
+    #ui-layer {
+      position: relative;
+      z-index: 20;
+      margin-top: auto;
+      padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    #ui-layer.cg-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px);
+    }
+
+    /* Choices Overlay */
+    #choices-box {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    #choices-box.show {
+      display: flex;
+    }
+
+    .choice-btn {
+      width: 100%;
+      min-height: 50px;
+      padding: 10px 14px;
+      text-align: left;
+      font-family: var(--font-mm);
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.75;
+      color: var(--paper-white);
+      background: rgba(8, 8, 8, 0.94);
+      border: 1.5px solid var(--paper-white);
+      box-shadow: 4px 4px 0 rgba(248, 248, 248, 0.9);
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .choice-btn:hover,
+    .choice-btn:active {
+      background: var(--paper-white);
+      color: var(--ink-black);
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 rgba(248, 248, 248, 0.55);
+    }
+
+    /* Dialogue Box */
+    #dialogue-wrap {
+      position: relative;
+      cursor: pointer;
+    }
+
+    #speaker-tag {
+      display: inline-block;
+      position: relative;
+      z-index: 2;
+      margin-bottom: -1px;
+      margin-left: 10px;
+      padding: 3px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.65;
+      border: 1.5px solid var(--paper-white);
+      background: var(--paper-white);
+      color: var(--ink-black);
+    }
+
+    #speaker-tag.bhone {
+      background: var(--ink-black);
+      color: var(--paper-white);
+    }
+
+    #speaker-tag.narration {
+      display: none;
+    }
+
+    #dialogue-box {
+      position: relative;
+      min-height: 118px;
+      padding: 13px 15px 18px;
+      background: rgba(8, 8, 8, 0.94);
+      border: 1.5px solid var(--paper-white);
+      box-shadow: 4px 4px 0 rgba(248, 248, 248, 0.85);
+      transition: border-style 0.2s ease, background 0.2s ease;
+    }
+
+    #dialogue-box.narration {
+      border-style: dashed;
+      background: rgba(12, 12, 12, 0.9);
+      box-shadow: 3px 3px 0 rgba(248, 248, 248, 0.45);
+    }
+
+    #dialogue-text {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.85;
+      color: var(--paper-white);
+      min-height: 68px;
+      word-break: break-word;
+    }
+
+    #dialogue-box.narration #dialogue-text {
+      color: #e4e4e4;
+      font-style: normal;
+    }
+
+    #next-indicator {
+      position: absolute;
+      right: 12px;
+      bottom: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--paper-white);
+      opacity: 0;
+      animation: bounceArrow 1s ease-in-out infinite;
+    }
+
+    #next-indicator.show {
+      opacity: 0.92;
+    }
+
+    @keyframes bounceArrow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(3px); }
+    }
+
+    /* Title Screen Overlay */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 24px calc(28px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(8,8,8,0.55) 0%, rgba(8,8,8,0.82) 100%);
+      text-align: center;
+      transition: opacity 0.45s ease;
+    }
+
+    #title-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-card {
+      width: 100%;
+      padding: 30px 22px 26px;
+      background: rgba(8, 8, 8, 0.9);
+      border: 2px solid var(--paper-white);
+      box-shadow: 7px 7px 0 var(--paper-white);
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-size: 10.5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border: 1px solid var(--paper-white);
+      margin-bottom: 12px;
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: 62px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      line-height: 1.05;
+      color: var(--pure-white);
+    }
+
+    .title-sub {
+      margin: 8px 0 26px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #dfdfdf;
+      line-height: 1.8;
+    }
+
+    .btn-primary, .btn-secondary {
+      width: 100%;
+      min-height: 50px;
+      font-family: var(--font-mm);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 10px 16px;
+      line-height: 1.6;
+      transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--paper-white);
+      color: var(--ink-black);
+      border: 2px solid var(--paper-white);
+      box-shadow: 4px 4px 0 rgba(255, 255, 255, 0.35);
+      margin-bottom: 12px;
+    }
+
+    .btn-primary:active {
+      transform: translate(2px, 2px);
+    }
+
+    .btn-secondary {
+      background: var(--ink-black);
+      color: var(--paper-white);
+      border: 1.5px solid var(--paper-white);
+    }
+
+    .btn-secondary:active {
+      background: var(--paper-white);
+      color: var(--ink-black);
+    }
+
+    .title-hint {
+      margin-top: 16px;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: #bdbdbd;
+    }
+
+    /* End Screen Overlay */
+    #end-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 28;
+      display: none;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 20px 16px calc(22px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.52) 55%, rgba(0,0,0,0.92) 100%);
+    }
+
+    #end-screen.show {
+      display: flex;
+    }
+
+    #end-screen.cg-only .end-card {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .end-card {
+      background: rgba(8, 8, 8, 0.94);
+      border: 2px solid var(--paper-white);
+      box-shadow: 6px 6px 0 var(--paper-white);
+      padding: 20px 18px;
+      text-align: center;
+      transition: opacity 0.3s ease;
+    }
+
+    .end-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.2em;
+      padding: 3px 10px;
+      background: var(--paper-white);
+      color: var(--ink-black);
+      margin-bottom: 10px;
+    }
+
+    .end-caption {
+      margin: 4px 0 8px;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.75;
+      color: var(--pure-white);
+    }
+
+    .end-meta {
+      font-size: 13px;
+      color: #d8d8d8;
+      line-height: 1.75;
+      margin-bottom: 14px;
+    }
+
+    .end-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .end-actions .btn-primary,
+    .end-actions .btn-secondary {
+      margin-bottom: 0;
+      min-height: 44px;
+      font-size: 13.5px;
+    }
+
+    /* CG View Toggle Floating Chip */
+    #cg-restore-btn {
+      position: absolute;
+      right: 12px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      z-index: 35;
+      display: none;
+      padding: 8px 12px;
+      font-family: var(--font-mm);
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(8, 8, 8, 0.9);
+      color: var(--paper-white);
+      border: 1.5px solid var(--paper-white);
+      cursor: pointer;
+    }
+
+    #cg-restore-btn.show {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Image Manager Modal */
+    #asset-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+      background: rgba(8, 8, 8, 0.98);
+      padding: calc(12px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));
+    }
+
+    #asset-modal.show {
+      display: flex;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid var(--paper-white);
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .modal-tools {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .cutout-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      font-size: 12px;
+    }
+
+    .cutout-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--ink-black);
+      color: var(--paper-white);
+      border: 1px solid var(--paper-white);
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--paper-white);
+      color: var(--ink-black);
+    }
+
+    .slot-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+
+    .slot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: #101010;
+    }
+
+    .slot-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .slot-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--paper-white);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slot-status {
+      display: inline-block;
+      margin-top: 2px;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      padding: 1px 6px;
+      border: 1px solid rgba(255,255,255,0.45);
+      color: #bdbdbd;
+    }
+
+    .slot-status.loaded {
+      background: var(--paper-white);
+      color: var(--ink-black);
+      border-color: var(--paper-white);
+      font-weight: 700;
+    }
+
+    .slot-upload-btn {
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--ink-black);
+      color: var(--paper-white);
+      border: 1px solid var(--paper-white);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-frame">
+    <!-- Background Layer -->
+    <div id="bg-layer">
+      <img id="bg-img" alt="" />
+      <div id="bg-fallback" class="evening">
+        <div class="office-sky"></div>
+        <div class="ceiling-lamp"></div>
+        <div class="office-windows">
+          <div class="office-win"><div class="city-lights"></div></div>
+          <div class="office-win"><div class="city-lights"></div></div>
+          <div class="office-win"><div class="city-lights"></div></div>
+        </div>
+        <div class="office-desk-line"></div>
+      </div>
+    </div>
+
+    <!-- Characters Stage (Both Bhone & Su simultaneously) -->
+    <div id="stage-layer">
+      <div id="char-bhone" class="char-slot hidden">
+        <img id="bhone-img" class="char-img" alt="BhoneMyatThway" />
+        <div id="bhone-fallback" class="char-fallback">
+          <div class="sil-head"></div>
+          <div class="sil-body"></div>
+          <div class="sil-label">Bhone</div>
+        </div>
+      </div>
+      <div id="char-su" class="char-slot hidden">
+        <img id="su-img" class="char-img" alt="SuMyatHtet" />
+        <div id="su-fallback" class="char-fallback">
+          <div class="sil-head"></div>
+          <div class="sil-body"></div>
+          <div class="sil-label">Su</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Bleed CG Layer -->
+    <div id="cg-layer">
+      <img id="cg-img" alt="Scene CG" />
+      <div id="cg-fallback">
+        <div class="cg-panel">
+          <div class="cg-tag" id="cg-fallback-tag">SPECIAL CG</div>
+          <div class="cg-title" id="cg-fallback-title">အမှောင်ထဲက အခိုက်အတန့်</div>
+          <div class="cg-sub" id="cg-fallback-sub">cg_hug.PNG</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Edge Glow Overlay -->
+    <div id="edge-glow"></div>
+
+    <!-- Blackout / Light Flash Overlay -->
+    <div id="flash-layer"></div>
+
+    <!-- Top HUD Bar -->
+    <header id="hud" class="halftone">
+      <div class="hud-badge">Su</div>
+      <div class="tension-wrap">
+        <div class="tension-meta">
+          <span>TENSION</span>
+          <span id="tension-pct">20%</span>
+        </div>
+        <div class="tension-track">
+          <div id="tension-fill"></div>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-assets" class="icon-btn" title="ပုံများ" aria-label="Images">🖼</button>
+        <button id="btn-cg-view" class="icon-btn" title="CG View" aria-label="Toggle UI">👁</button>
+        <button id="btn-sound" class="icon-btn" title="Sound" aria-label="Mute Toggle">🔊</button>
+        <button id="btn-restart" class="icon-btn" title="Restart" aria-label="Restart">↻</button>
+      </div>
+    </header>
+
+    <!-- Main UI Layer -->
+    <main id="ui-layer">
+      <div id="choices-box"></div>
+      <div id="dialogue-wrap" role="button" tabindex="0" aria-label="Advance dialogue">
+        <div id="speaker-tag" class="narration"></div>
+        <div id="dialogue-box" class="narration">
+          <p id="dialogue-text"></p>
+          <span id="next-indicator">▼</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Restore UI Button when CG View is active -->
+    <button id="cg-restore-btn" type="button">👁 စာပြန်ပြမယ်</button>
+
+    <!-- Title Screen -->
+    <section id="title-screen" class="halftone">
+      <div class="title-card">
+        <div class="title-eyebrow">OFFICE ROMANCE</div>
+        <h1 class="title-main">Su</h1>
+        <p class="title-sub">လျှို့ဝှက်အချိန်ပို</p>
+        <button id="btn-start" class="btn-primary" type="button">စတင်ကစားမယ်</button>
+        <button id="btn-title-assets" class="btn-secondary" type="button">ပုံများစစ်ရန် / ထည့်ရန်</button>
+        <div class="title-hint" id="title-status">12 PNG Slots • Ready</div>
+      </div>
+    </section>
+
+    <!-- End Screen -->
+    <section id="end-screen">
+      <div class="end-card">
+        <div class="end-badge" id="end-badge">HOT ENDING</div>
+        <div class="end-caption">အဆုံးရောက်ပြီလေ ဟဲဟဲ</div>
+        <div class="end-meta" id="end-meta">Tension: 92%</div>
+        <div class="end-actions">
+          <button id="btn-play-again" class="btn-primary" type="button">ပြန်ကစားမယ်</button>
+          <button id="btn-end-cg" class="btn-secondary" type="button">CG ကြည့်မယ်</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Built-in Local Image Manager Modal -->
+    <section id="asset-modal" aria-label="Image Manager">
+      <div class="modal-head">
+        <div class="modal-title">🖼 ပုံများစစ်ရန် / ထည့်ရန် (12 Slots)</div>
+        <button id="btn-close-modal" class="icon-btn" type="button">✕</button>
+      </div>
+      <div class="modal-tools">
+        <label class="btn-primary" style="display:flex;align-items:center;justify-content:center;margin:0;min-height:44px;font-size:13.5px;">
+          ပုံများ အားလုံး တစ်ခါတည်းရွေးမည်
+          <input id="bulk-file-input" type="file" accept="image/*" multiple />
+        </label>
+        <div class="cutout-bar">
+          <span>White-BG Cutout</span>
+          <div class="cutout-btns">
+            <button type="button" class="mode-btn active" data-mode="outer">Outer</button>
+            <button type="button" class="mode-btn" data-mode="strong">Strong</button>
+            <button type="button" class="mode-btn" data-mode="off">Off</button>
+          </div>
+        </div>
+      </div>
+      <div id="slot-list" class="slot-list"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ---------------------------------------------------------------
+         1. Asset Registry (12 exact .PNG-first keys)
+      --------------------------------------------------------------- */
+      const ASSET_KEYS = [
+        { key: "bg_office_evening", label: "bg_office_evening.PNG", isSprite: false },
+        { key: "bg_office_night", label: "bg_office_night.PNG", isSprite: false },
+        { key: "bg_office_blackout", label: "bg_office_blackout.PNG", isSprite: false },
+        { key: "su_cold", label: "su_cold.PNG", isSprite: true },
+        { key: "su_tease", label: "su_tease.PNG", isSprite: true },
+        { key: "su_blush", label: "su_blush.PNG", isSprite: true },
+        { key: "bhone_calm", label: "bhone_calm.PNG", isSprite: true },
+        { key: "bhone_smirk", label: "bhone_smirk.PNG", isSprite: true },
+        { key: "bhone_close", label: "bhone_close.PNG", isSprite: true },
+        { key: "cg_hug", label: "cg_hug.PNG", isSprite: false },
+        { key: "cg_kiss", label: "cg_kiss.PNG", isSprite: false },
+        { key: "cg_almost", label: "cg_almost.PNG", isSprite: false }
+      ];
+
+      const EXT_ORDER = [".PNG", ".png", ".jpg", ".JPG", ".jpeg", ".JPEG", ".webp"];
+
+      const assets = {};
+      ASSET_KEYS.forEach((meta) => {
+        assets[meta.key] = {
+          meta,
+          rawUrl: null,
+          processedUrl: null,
+          loaded: false,
+          source: "fallback"
+        };
+      });
+
+      let cutoutMode = "outer"; // "outer" | "strong" | "off"
+
+      /* ---------------------------------------------------------------
+         2. Synthesized Web Audio SFX (Zero External MP3s)
+      --------------------------------------------------------------- */
+      const audio = {
+        ctx: null,
+        muted: false,
+        hbTimer: null,
+        unlocked: false,
+
+        unlock() {
+          if (this.unlocked && this.ctx) {
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+            return;
+          }
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+            this.unlocked = true;
+          } catch (_) {}
+        },
+
+        playTone(freq, endFreq, dur, type, vol, delay = 0) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type || "sine";
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null && endFreq !== undefined) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.02);
+          } catch (_) {}
+        },
+
+        playNoise(dur, vol, delay = 0) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const sr = this.ctx.sampleRate;
+            const len = Math.max(1, Math.floor(sr * dur));
+            const buffer = this.ctx.createBuffer(1, len, sr);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+            }
+            const src = this.ctx.createBufferSource();
+            src.buffer = buffer;
+            const gain = this.ctx.createGain();
+            const now = this.ctx.currentTime + delay;
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            src.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start(now);
+          } catch (_) {}
+        },
+
+        click() {
+          this.playTone(760, 420, 0.045, "triangle", 0.06);
+        },
+
+        choice() {
+          this.playTone(520, 620, 0.07, "sine", 0.07, 0);
+          this.playTone(680, 820, 0.09, "sine", 0.06, 0.055);
+        },
+
+        blackout() {
+          this.playTone(210, 42, 0.65, "sawtooth", 0.09, 0);
+          this.playNoise(0.22, 0.07, 0.02);
+          this.playTone(72, 34, 0.35, "sine", 0.16, 0.12);
+        },
+
+        flicker() {
+          this.playNoise(0.08, 0.08, 0);
+          this.playTone(1200, 920, 0.05, "square", 0.04, 0.04);
+          this.playNoise(0.06, 0.06, 0.14);
+        },
+
+        climax() {
+          const notes = [261.63, 329.63, 392.0, 493.88];
+          notes.forEach((n, idx) => {
+            this.playTone(n, n * 0.995, 1.8, "sine", 0.045, idx * 0.06);
+          });
+        },
+
+        awkward() {
+          this.playTone(330, 220, 0.32, "triangle", 0.07, 0);
+          this.playTone(260, 170, 0.4, "sine", 0.06, 0.18);
+        },
+
+        startHeartbeat() {
+          this.stopHeartbeat();
+          const tick = () => {
+            if (!state.heartbeatActive || state.ended) return;
+            const t = Math.max(0, Math.min(1, (state.tension - 30) / 70));
+            const vol = 0.06 + t * 0.12;
+            const interval = Math.max(580, 1180 - t * 520);
+            this.playTone(62, 34, 0.12, "sine", vol, 0);
+            this.playTone(54, 30, 0.11, "sine", vol * 0.72, 0.18);
+            this.hbTimer = window.setTimeout(tick, interval);
+          };
+          tick();
+        },
+
+        stopHeartbeat() {
+          if (this.hbTimer) {
+            clearTimeout(this.hbTimer);
+            this.hbTimer = null;
+          }
+        }
+      };
+
+      /* ---------------------------------------------------------------
+         3. Safe White-BG Cutout for Sprites
+      --------------------------------------------------------------- */
+      function processSpriteUrl(rawUrl, mode, callback) {
+        if (!rawUrl || mode === "off") {
+          callback(rawUrl);
+          return;
+        }
+        try {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            try {
+              const canvas = document.createElement("canvas");
+              const w = img.naturalWidth || img.width;
+              const h = img.naturalHeight || img.height;
+              if (!w || !h) {
+                callback(rawUrl);
+                return;
+              }
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0);
+              const imgData = ctx.getImageData(0, 0, w, h);
+              const d = imgData.data;
+
+              // Skip if image already has transparent border pixels
+              let transparentSamples = 0;
+              const samplePts = [
+                0,
+                (w - 1) * 4,
+                (h - 1) * w * 4,
+                ((h - 1) * w + (w - 1)) * 4,
+                Math.floor(w / 2) * 4
+              ];
+              samplePts.forEach((p) => {
+                if (d[p + 3] < 245) transparentSamples++;
+              });
+              if (transparentSamples >= 2) {
+                callback(rawUrl);
+                return;
+              }
+
+              const isNearWhite = (idx, thr) => {
+                const r = d[idx], g = d[idx + 1], b = d[idx + 2], a = d[idx + 3];
+                if (a < 20) return true;
+                return r >= thr && g >= thr && b >= thr;
+              };
+
+              // Edge-connected flood fill (Outer)
+              const visited = new Uint8Array(w * h);
+              const queue = new Int32Array(w * h);
+              let head = 0, tail = 0;
+              const push = (x, y) => {
+                if (x < 0 || x >= w || y < 0 || y >= h) return;
+                const pos = y * w + x;
+                if (visited[pos]) return;
+                const idx = pos * 4;
+                if (!isNearWhite(idx, 234)) return;
+                visited[pos] = 1;
+                queue[tail++] = pos;
+              };
+
+              for (let x = 0; x < w; x++) {
+                push(x, 0);
+                push(x, h - 1);
+              }
+              for (let y = 0; y < h; y++) {
+                push(0, y);
+                push(w - 1, y);
+              }
+
+              while (head < tail) {
+                const pos = queue[head++];
+                d[pos * 4 + 3] = 0;
+                const x = pos % w;
+                const y = (pos - x) / w;
+                push(x + 1, y);
+                push(x - 1, y);
+                push(x, y + 1);
+                push(x, y - 1);
+              }
+
+              // Strong mode also strips enclosed pure-white gaps (> 246)
+              if (mode === "strong") {
+                for (let i = 0; i < w * h; i++) {
+                  const idx = i * 4;
+                  if (d[idx + 3] > 0 && d[idx] >= 246 && d[idx + 1] >= 246 && d[idx + 2] >= 246) {
+                    d[idx + 3] = 0;
+                  }
+                }
+              }
+
+              ctx.putImageData(imgData, 0, 0);
+              callback(canvas.toDataURL("image/png"));
+            } catch (_) {
+              callback(rawUrl);
+            }
+          };
+          img.onerror = () => callback(rawUrl);
+          img.src = rawUrl;
+        } catch (_) {
+          callback(rawUrl);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         4. Automatic .PNG-first Relative Path Probing
+      --------------------------------------------------------------- */
+      function probeAsset(key) {
+        let extIdx = 0;
+        const tryNext = () => {
+          if (assets[key].source === "upload") return;
+          if (extIdx >= EXT_ORDER.length) {
+            updateTitleStatus();
+            return;
+          }
+          const url = "./" + key + EXT_ORDER[extIdx++];
+          const testImg = new Image();
+          testImg.onload = () => {
+            if (assets[key].source === "upload") return;
+            assets[key].rawUrl = url;
+            assets[key].loaded = true;
+            assets[key].source = "file";
+            if (assets[key].meta.isSprite) {
+              processSpriteUrl(url, cutoutMode, (pUrl) => {
+                assets[key].processedUrl = pUrl;
+                renderVisuals();
+                renderModalList();
+                updateTitleStatus();
+              });
+            } else {
+              assets[key].processedUrl = url;
+              renderVisuals();
+              renderModalList();
+              updateTitleStatus();
+            }
+          };
+          testImg.onerror = tryNext;
+          testImg.src = url;
+        };
+        tryNext();
+      }
+
+      function probeAllAssets() {
+        ASSET_KEYS.forEach((m) => probeAsset(m.key));
+      }
+
+      function applyUploadedFile(key, file) {
+        if (!file || !assets[key]) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const dataUrl = e.target.result;
+          assets[key].rawUrl = dataUrl;
+          assets[key].loaded = true;
+          assets[key].source = "upload";
+          if (assets[key].meta.isSprite) {
+            processSpriteUrl(dataUrl, cutoutMode, (pUrl) => {
+              assets[key].processedUrl = pUrl;
+              renderVisuals();
+              renderModalList();
+              updateTitleStatus();
+            });
+          } else {
+            assets[key].processedUrl = dataUrl;
+            renderVisuals();
+            renderModalList();
+            updateTitleStatus();
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function reprocessAllSprites() {
+        ASSET_KEYS.forEach((m) => {
+          if (!m.isSprite || !assets[m.key].rawUrl) return;
+          processSpriteUrl(assets[m.key].rawUrl, cutoutMode, (pUrl) => {
+            assets[m.key].processedUrl = pUrl;
+            renderVisuals();
+          });
+        });
+      }
+
+      function matchFileToKey(filename) {
+        const stem = filename.replace(/\.[^/.]+$/, "").toLowerCase().replace(/[\s-]+/g, "_");
+        for (const m of ASSET_KEYS) {
+          if (stem === m.key) return m.key;
+        }
+        for (const m of ASSET_KEYS) {
+          if (stem.includes(m.key)) return m.key;
+        }
+        return null;
+      }
+
+      /* ---------------------------------------------------------------
+         5. DOM References
+      --------------------------------------------------------------- */
+      const el = {
+        bgImg: document.getElementById("bg-img"),
+        bgFallback: document.getElementById("bg-fallback"),
+        stageLayer: document.getElementById("stage-layer"),
+        charBhone: document.getElementById("char-bhone"),
+        charSu: document.getElementById("char-su"),
+        bhoneImg: document.getElementById("bhone-img"),
+        suImg: document.getElementById("su-img"),
+        bhoneFallback: document.getElementById("bhone-fallback"),
+        suFallback: document.getElementById("su-fallback"),
+        cgLayer: document.getElementById("cg-layer"),
+        cgImg: document.getElementById("cg-img"),
+        cgFallback: document.getElementById("cg-fallback"),
+        cgFallbackTag: document.getElementById("cg-fallback-tag"),
+        cgFallbackTitle: document.getElementById("cg-fallback-title"),
+        cgFallbackSub: document.getElementById("cg-fallback-sub"),
+        edgeGlow: document.getElementById("edge-glow"),
+        flashLayer: document.getElementById("flash-layer"),
+        tensionFill: document.getElementById("tension-fill"),
+        tensionPct: document.getElementById("tension-pct"),
+        uiLayer: document.getElementById("ui-layer"),
+        choicesBox: document.getElementById("choices-box"),
+        dialogueWrap: document.getElementById("dialogue-wrap"),
+        dialogueBox: document.getElementById("dialogue-box"),
+        speakerTag: document.getElementById("speaker-tag"),
+        dialogueText: document.getElementById("dialogue-text"),
+        nextIndicator: document.getElementById("next-indicator"),
+        titleScreen: document.getElementById("title-screen"),
+        titleStatus: document.getElementById("title-status"),
+        endScreen: document.getElementById("end-screen"),
+        endBadge: document.getElementById("end-badge"),
+        endMeta: document.getElementById("end-meta"),
+        btnStart: document.getElementById("btn-start"),
+        btnTitleAssets: document.getElementById("btn-title-assets"),
+        btnAssets: document.getElementById("btn-assets"),
+        btnCgView: document.getElementById("btn-cg-view"),
+        btnSound: document.getElementById("btn-sound"),
+        btnRestart: document.getElementById("btn-restart"),
+        btnPlayAgain: document.getElementById("btn-play-again"),
+        btnEndCg: document.getElementById("btn-end-cg"),
+        cgRestoreBtn: document.getElementById("cg-restore-btn"),
+        assetModal: document.getElementById("asset-modal"),
+        btnCloseModal: document.getElementById("btn-close-modal"),
+        bulkFileInput: document.getElementById("bulk-file-input"),
+        slotList: document.getElementById("slot-list")
+      };
+
+      /* ---------------------------------------------------------------
+         6. Game State
+      --------------------------------------------------------------- */
+      const state = {
+        tension: 20,
+        bg: "bg_office_evening",
+        su: null,
+        bhone: null,
+        cg: null,
+        stepCloser: false,
+        heartbeatActive: false,
+        speaker: "narration",
+        fullText: "",
+        typing: false,
+        typeTimer: null,
+        queue: [],
+        ended: false,
+        cgHidden: false,
+        inputLock: false,
+        pendingChoice: null,
+        lastEndType: null
+      };
+
+      /* ---------------------------------------------------------------
+         7. Complete Branching Burmese Script (8 Choices, 2 Endings)
+      --------------------------------------------------------------- */
+      function runAct1Start() {
+        enqueue([
+          {
+            bg: "bg_office_evening",
+            su: null,
+            bhone: null,
+            cg: null,
+            stepCloser: false,
+            speaker: "narration",
+            text: "ညနေ ၆ နာရီကျော်။ ရုံးခန်းထဲမှာ ပြန်ဖို့ပြင်နေတဲ့ လုပ်ဖော်ကိုင်ဖက်တွေ ရှိနေသေးတယ်။ မီးရောင်အောက်မှာ အားလုံးက အေးအေးဆေးဆေး..."
+          },
+          {
+            speaker: "narration",
+            text: "ဒါပေမဲ့ စီနီယာ SuMyatHtet ရဲ့ အေးစက်စက် အကြည့်က ကျွန်တော့်စားပွဲဆီ တည့်တည့်ရောက်လာတယ်။ ဘယ်သူမှ မသိကြဘူး... ဒီခပ်တည်တည် စီနီယာက ကျွန်တော့်ရဲ့ လျှို့ဝှက်ချစ်သူဆိုတာ။"
+          },
+          {
+            su: "su_cold",
+            bhone: "bhone_calm",
+            speaker: "su",
+            text: "ဘုန်းမြတ်။ ဒီဖိုင်တွေ ဒီညအပြီး စစ်ရမယ်။ ငါလည်း အချိန်ပိုဆင်းမှာမို့ မင်းပါ နေခဲ့ဦး။"
+          },
+          {
+            speaker: "narration",
+            text: "လေသံက တကယ့်ကို အေးစက်ပြီး အမိန့်ပေးနေတဲ့အတိုင်း။ ဖိုင်တွဲလေးကို စားပွဲပေါ်ချပေးလိုက်ပေမဲ့ သူ့လက်ဖျားလေးက ကျွန်တော့်လက်ခုံနဲ့ မတော်တဆလို မသိမသာ ထိသွားတယ်။",
+            choices: [
+              {
+                text: "\"ဟုတ်ကဲ့ပါ စီနီယာ...\" (အကြည့်ချင်းဆုံပြီး မသိမသာ ပြန်ပြုံးပြလိုက်မယ်)",
+                delta: 12,
+                bhone: "bhone_smirk",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_tease",
+                      bhone: "bhone_smirk",
+                      speaker: "su",
+                      text: "သေချာလုပ်။"
+                    },
+                    {
+                      speaker: "narration",
+                      text: "မျက်လုံးလေးတစ်ချက်သာ လှုပ်သွားပြီး ခပ်တည်တည်ဆက်ပြောပေမဲ့ နှုတ်ခမ်းထောင့်လေး အနည်းငယ် ကော့တက်သွားတာ ကျွန်တော်မြင်လိုက်ရတယ်။"
+                    },
+                    { action: runAct1Choice2 }
+                  ]);
+                }
+              },
+              {
+                text: "\"ဟုတ်ကဲ့ပါ စီနီယာ။ အခုပဲ စလုပ်လိုက်ပါမယ်။\" (ရိုးရိုးတည်တည်ပဲ ပြန်ဖြေမယ်)",
+                delta: 4,
+                bhone: "bhone_calm",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_cold",
+                      bhone: "bhone_calm",
+                      speaker: "su",
+                      text: "ကောင်းပြီ။ အမှားမပါစေနဲ့။"
+                    },
+                    {
+                      speaker: "narration",
+                      text: "လှည့်ထွက်ဖို့ပြင်ပေမဲ့ မျက်ဝန်းထဲမှာ နည်းနည်းလေး မကျေနပ်သလို စနောက်ချင်တဲ့ အရိပ်အယောင်ပါသွားတယ်။"
+                    },
+                    { action: runAct1Choice2 }
+                  ]);
+                }
+              }
+            ]
+          }
+        ]);
+      }
+
+      function runAct1Choice2() {
+        enqueue([
+          {
+            speaker: "narration",
+            text: "ခဏကြာတော့ ဘေးစားပွဲက လုပ်ဖော်ကိုင်ဖက်တစ်ယောက် ဖြတ်လျှောက်သွားချိန် Su က ကျွန်တော့်နောက်နားကို ပြန်လျှောက်လာတယ်။ ခေါင်းလျှော်ရည်နဲ့ ရေမွှေးနံ့သင်းသင်းလေးက လေထုထဲ ပျံ့လာတယ်။"
+          },
+          {
+            su: "su_tease",
+            stepCloser: true,
+            speaker: "su",
+            text: "ဒီစာမျက်နှာမှာ နည်းနည်းမှားနေတယ် ဘုန်းမြတ်။ ငါ ပြပေးမယ်..."
+          },
+          {
+            speaker: "narration",
+            text: "သူက မျက်နှာထားတည်တည်နဲ့ ခေါင်းငုံ့ပြနေပေမဲ့ နားနားကို ကပ်ပြီး တိုးတိုးလေး ခပ်စစ လေသံနဲ့ ပြောတယ်—"
+          },
+          {
+            speaker: "su",
+            text: "ဒီည အိမ်ပြန်ဖို့ အလျင်မလိုဘူးမလား...",
+            choices: [
+              {
+                text: "\"ဒီနားလေးလား စီနီယာ...\" (သူ့လက်ကောက်ဝတ်လေးနဲ့ မသိမသာ ထိမိအောင် လက်ညှိုးထိုးပြမယ်)",
+                delta: 12,
+                bhone: "bhone_smirk",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_blush",
+                      bhone: "bhone_smirk",
+                      speaker: "narration",
+                      text: "Su ရဲ့ အသက်ရှူသံ တစ်ချက်တန့်သွားတယ်။ လူတွေရှေ့မို့ မျက်နှာတည်ထားပေမဲ့ နားရွက်ဖျားလေးတွေက နည်းနည်းရဲတက်လာပြီ။"
+                    },
+                    { action: runAct2Start }
+                  ]);
+                }
+              },
+              {
+                text: "\"အော်... ကျွန်တော် ပြန်ပြင်လိုက်ပါမယ် စီနီယာ။\" (အနည်းငယ် နောက်ဆုတ်လိုက်မယ်)",
+                delta: 3,
+                bhone: "bhone_calm",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_cold",
+                      bhone: "bhone_calm",
+                      stepCloser: false,
+                      speaker: "su",
+                      text: "အင်း... သတိထားလုပ်ပေါ့။"
+                    },
+                    {
+                      speaker: "narration",
+                      text: "တိုးတိုးပြောပြီး ခပ်ခွာခွာ ပြန်ရပ်လိုက်တယ်။"
+                    },
+                    { action: runAct2Start }
+                  ]);
+                }
+              }
+            ]
+          }
+        ]);
+      }
+
+      function runAct2Start() {
+        enqueue([
+          {
+            bg: "bg_office_night",
+            stepCloser: false,
+            su: "su_tease",
+            bhone: "bhone_calm",
+            speaker: "narration",
+            text: "ည ၈ နာရီခွဲ။ ရုံးကလူတွေအားလုံး ပြန်သွားကြပြီ။ တံခါးပိတ်သံ တစ်ချက်ကြားလိုက်ရတာနဲ့ တစ်ခန်းလုံး တိတ်ဆိတ်ငြိမ်သက်သွားတယ်။"
+          },
+          {
+            speaker: "narration",
+            text: "မီးအိမ်အဝါရောင်လေးပဲ လင်းနေတဲ့ ညရုံးခန်းထဲ... တစ်ချိန်လုံး ခပ်တည်တည် ဟန်ဆောင်ထားတဲ့ စီနီယာက ကျွန်တော့်ဘက်ကို ဖြည်းဖြည်းချင်း လှည့်လာတယ်။"
+          },
+          {
+            speaker: "su",
+            text: "ဟူး... တစ်ညနေလုံး ကို့ကို 'ဘုန်းမြတ်' လို့ အေးစက်စက်ခေါ်နေရတာ ချစ် ဘယ်လောက်ပင်ပန်းလဲ သိလား။"
+          },
+          {
+            speaker: "narration",
+            text: "အေးစက်တဲ့ အမူအရာတွေ ပျောက်ကွယ်သွားပြီး သူ့ပခုံးပေါ်က ဘလေဇာအနက်လေး လျှောကျသွားသလို ဆွဲဆောင်မှုရှိတဲ့ အပြုံးလေးက ပေါ်လာတယ်။",
+            choices: [
+              {
+                text: "ကုလားထိုင်ကို သူ့ဘက်လှည့်ပြီး အနားကို ဆွဲကပ်လိုက်မယ် — \"အခုတော့ ဘယ်သူမှ မရှိတော့ဘူးလေ ချစ်...\"",
+                delta: 14,
+                bhone: "bhone_smirk",
+                stepCloser: true,
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_blush",
+                      bhone: "bhone_smirk",
+                      stepCloser: true,
+                      speaker: "su",
+                      text: "ကို... အရမ်းမြန်တာပဲ..."
+                    },
+                    {
+                      speaker: "narration",
+                      text: "ပြုံးစစ ပြောရင်း ကျွန်တော့်လက်မောင်းကို ခပ်ဖွဖွ ကိုင်လိုက်တယ်။"
+                    },
+                    { action: runAct2Choice4 }
+                  ]);
+                }
+              },
+              {
+                text: "\"ချစ် ပင်ပန်းနေပြီလား။ ဒီဖိုင်လေး ခဏအပြီးသတ်လိုက်ရင် ပြန်ကြမယ်လေ။\"",
+                delta: 4,
+                bhone: "bhone_calm",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_tease",
+                      bhone: "bhone_calm",
+                      speaker: "su",
+                      text: "ဟွန်း... တကယ်ပဲ အလုပ်ကိုပဲ စိတ်ဝင်စားနေတာလား ကိုက..."
+                    },
+                    {
+                      speaker: "narration",
+                      text: "မျက်စောင်းလေး ထိုးရင်း အနားကပ်လာတယ်။"
+                    },
+                    { action: runAct2Choice4 }
+                  ]);
+                }
+              }
+            ]
+          }
+        ]);
+      }
+
+      function runAct2Choice4() {
+        enqueue([
+          {
+            speaker: "narration",
+            text: "Su က ကျွန်တော့်စားပွဲစွန်းပေါ်မှာ မသိမသာ မှီထိုင်လိုက်ပြီး အကြည့်ချင်း စူးစူးရှရှ ဆုံထားတယ်။ အေးစက်နေတဲ့ လေအေးပေးစက်သံကြားမှာတောင် သူ့ဆီကလာတဲ့ အငွေ့အသက်က နွေးထွေးပြီး ရင်ခုန်စရာကောင်းနေတယ်။"
+          },
+          {
+            su: "su_tease",
+            speaker: "su",
+            text: "ချစ် အခု အလုပ်လုပ်ချင်စိတ် လုံးဝမရှိတော့ဘူး ကို။ ကိုကော... အခု စာရွက်တွေကိုပဲ ကြည့်နိုင်သေးရဲ့လား။",
+            choices: [
+              {
+                text: "လက်တော့ပ်ဖုံးကို ပိတ်ချလိုက်ပြီး — \"ချစ် ဒီလိုကြည့်နေမှတော့ ကို ဘယ်လိုအာရုံစိုက်နိုင်မှာလဲ။\"",
+                delta: 14,
+                bhone: "bhone_smirk",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_blush",
+                      bhone: "bhone_smirk",
+                      speaker: "su",
+                      text: "ဒါဆို... မစိုက်နဲ့တော့လေ။"
+                    },
+                    {
+                      speaker: "narration",
+                      text: "ပါးပြင်လေးတွေ နီမြန်းလာပြီး အသံတိုးတိုးလေးနဲ့ စိန်ခေါ်သလို ပြန်ဖြေတယ်။"
+                    },
+                    { action: runAct3Blackout }
+                  ]);
+                }
+              },
+              {
+                text: "\"နောက်ဆုံးတစ်ရွက်ပဲ ကျန်တော့တယ် ချစ်... ခဏလေးနော်။\"",
+                delta: 2,
+                bhone: "bhone_calm",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_cold",
+                      bhone: "bhone_calm",
+                      speaker: "su",
+                      text: "အင်းပါ... ကို လုပ်လေ။"
+                    },
+                    {
+                      speaker: "narration",
+                      text: "ပြုံးလျက်ဆိုပေမဲ့ သူ့မျက်ဝန်းထဲက အရောင်လေး နည်းနည်းလျော့သွားတယ်။"
+                    },
+                    { action: runAct3Blackout }
+                  ]);
+                }
+              }
+            ]
+          }
+        ]);
+      }
+
+      function runAct3Blackout() {
+        enqueue([
+          {
+            fx: "blackout",
+            bg: "bg_office_blackout",
+            su: "su_blush",
+            bhone: "bhone_close",
+            stepCloser: true,
+            heartbeat: true,
+            speaker: "narration",
+            text: "ရုတ်တရက် မီးချောင်းတွေ နှစ်ချက်လောက် တဖျပ်ဖျပ်လင်းလက်သွားပြီး... *ဘုတ်!* တစ်ရုံးလုံး အမှောင်ကျသွားတယ်။"
+          },
+          {
+            speaker: "narration",
+            text: "လေအေးပေးစက်သံရော၊ ကွန်ပျူတာအသံတွေပါ ရပ်တန့်သွားတယ်။ အပြင်ဘက် မှန်ချပ်ကြီးက ဖြာကျနေတဲ့ မြို့မီးရောင် မှိန်ပျပျလေးပဲ ကျန်တော့တယ်။"
+          },
+          {
+            speaker: "su",
+            text: "အိုး... ကို! မီးပျက်သွားပြီ..."
+          },
+          {
+            speaker: "narration",
+            text: "အမှောင်ထဲမှာ ခြေလှမ်းတစ်ချက် လှုပ်လိုက်သံနဲ့အတူ Su က ကျွန်တော့်အနားဆီ တည့်တည့်လျှောက်ဝင်လာမိတယ်။ သူ့လက်ဖျားလေးတွေ အေးစက်စက်နဲ့ ကျွန်တော့်လက်မောင်းကို ဆုပ်ကိုင်လိုက်တယ်။",
+            choices: [
+              {
+                text: "သူ့ခါးလေးကို တည်တည်ငြိမ်ငြိမ်နဲ့ လှမ်းထိန်းဖက်ထားလိုက်မယ် — \"မကြောက်နဲ့ ချစ်... ကို ဒီမှာရှိတယ်။\"",
+                delta: 14,
+                bhone: "bhone_close",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_blush",
+                      bhone: "bhone_close",
+                      speaker: "su",
+                      text: "ကို... နီးလွန်းတယ်..."
+                    },
+                    {
+                      speaker: "narration",
+                      text: "တိုးတိုးရေရွတ်ပေမဲ့ နောက်မဆုတ်ဘဲ ကျွန်တော့်ရင်ခွင်နား တိုးကပ်နေတယ်။"
+                    },
+                    { action: runAct3Choice6 }
+                  ]);
+                }
+              },
+              {
+                text: "နောက်ကို ခြေတစ်ဝက်ဆုတ်ပြီး ဖုန်းမီးဖွင့်ဖို့ စမ်းလိုက်မယ် — \"ခဏလေးနော် ချစ်... ကို ဖုန်းရှာလိုက်ဦးမယ်။\"",
+                delta: 2,
+                bhone: "bhone_calm",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_cold",
+                      bhone: "bhone_calm",
+                      speaker: "su",
+                      text: "မလိုပါဘူး..."
+                    },
+                    {
+                      speaker: "narration",
+                      text: "ခပ်တိုးတိုးပြောပြီး လက်ကို ပြန်လွှတ်လိုက်တယ်။ အမှောင်ထဲက လေထုက အနည်းငယ် အေးစက်သွားတယ်။"
+                    },
+                    { action: runAct3Choice6 }
+                  ]);
+                }
+              }
+            ]
+          }
+        ]);
+      }
+
+      function runAct3Choice6() {
+        enqueue([
+          {
+            speaker: "narration",
+            text: "မြို့မီးရောင်အောက်မှာ နှစ်ယောက်သားရဲ့ အသက်ရှူသံတွေ အချင်းချင်း ကြားနေရတဲ့အထိ နီးကပ်နေပြီ။ Su က ကျွန်တော့်ရင်ဘတ်ပေါ် လက်ဖဝါးလေး တင်လိုက်တယ်။"
+          },
+          {
+            su: "su_tease",
+            bhone: "bhone_close",
+            speaker: "su",
+            text: "ကို့နှလုံးခုန်သံ အရမ်းကျယ်နေတယ်နော်... အမှောင်ထဲမှာ ချစ်နဲ့ နှစ်ယောက်တည်းမို့လား။",
+            choices: [
+              {
+                text: "သူ့လက်ပေါ်ကို အုပ်ကိုင်ပြီး ရင်ဘတ်ဆီ ပိုဖိကပ်ထားမယ် — \"ချစ် ကိုယ်တိုင်လည်း ခုန်နေတာပဲမလား...\"",
+                delta: 14,
+                bhone: "bhone_close",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_blush",
+                      bhone: "bhone_close",
+                      speaker: "narration",
+                      text: "အသက်ရှူသံတွေ ပြင်းထန်လာပြီး မျက်ဝန်းလေးတွေ အရည်လဲ့နေသလို ကျွန်တော့်နှုတ်ခမ်းဆီ တစ်ချက်ငေးကြည့်လိုက်တယ်။"
+                    },
+                    { action: runAct3Choice7 }
+                  ]);
+                }
+              },
+              {
+                text: "\"အဲယားကွန်းရပ်သွားလို့ အိုက်လာတာပါ ချစ်...\"",
+                delta: 2,
+                bhone: "bhone_calm",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_tease",
+                      bhone: "bhone_calm",
+                      speaker: "su",
+                      text: "ဟုတ်လား... ကို တကယ်ပဲ အဲဒီလောက် ထိန်းချုပ်နိုင်တာလား။"
+                    },
+                    {
+                      speaker: "narration",
+                      text: "အနည်းငယ် အားလျော့သွားသလို ခေါင်းငုံ့လိုက်တယ်။"
+                    },
+                    { action: runAct3Choice7 }
+                  ]);
+                }
+              }
+            ]
+          }
+        ]);
+      }
+
+      function runAct3Choice7() {
+        enqueue([
+          {
+            speaker: "narration",
+            text: "ပြတင်းပေါက်အပြင်ဘက် ညမီးရောင်တွေက မှိန်မှိန်လင်းနေတယ်။ Su ရဲ့ ဆွဲဆောင်မှုရှိတဲ့ မျက်ဝန်းတွေက ကျွန်တော့်အကြည့်ကို လွတ်မပေးဘူး။ တိတ်ဆိတ်မှုက ရင်ခုန်စရာကောင်းလောက်အောင် ပြင်းထန်လာတယ်။"
+          },
+          {
+            su: "su_blush",
+            bhone: "bhone_close",
+            speaker: "su",
+            text: "ပြောပါဦး ကို... အခုချိန်အထိလည်း စီနီယာနဲ့ ဂျူနီယာလိုပဲ ဟန်ဆောင်နေဦးမှာလား။",
+            choices: [
+              {
+                text: "\"အခုချိန်မှာ ကို ဘာမှ မထိန်းချင်တော့ဘူး ချစ်...\" (သူ့မျက်နှာလေးနား ဖြည်းဖြည်းချင်း တိုးကပ်သွားမယ်)",
+                delta: 16,
+                bhone: "bhone_close",
+                stepCloser: true,
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_blush",
+                      bhone: "bhone_close",
+                      stepCloser: true,
+                      speaker: "narration",
+                      text: "မျက်လုံးလေး မှေးစင်းသွားပြီး ကျွန်တော့်အင်္ကျီကော်လာကို ခပ်တင်းတင်း ဆုပ်ကိုင်လိုက်တယ်။"
+                    },
+                    { action: runAct4Branch }
+                  ]);
+                }
+              },
+              {
+                text: "\"ချစ်... ရုံးခန်းမီးက အချိန်မရွေး ပြန်လာနိုင်တယ်လေ...\" (အနည်းငယ် တွေဝေပြီး တန့်နေလိုက်မယ်)",
+                delta: -10,
+                bhone: "bhone_calm",
+                next: () => {
+                  enqueue([
+                    {
+                      su: "su_cold",
+                      bhone: "bhone_calm",
+                      speaker: "su",
+                      text: "အင်း..."
+                    },
+                    {
+                      speaker: "narration",
+                      text: "အသံတိုးတိုး တုံ့ပြန်ပြီး မျက်လွှာချလိုက်တယ်။"
+                    },
+                    { action: runAct4Branch }
+                  ]);
+                }
+              }
+            ]
+          }
+        ]);
+      }
+
+      function runAct4Branch() {
+        if (state.tension >= 65) {
+          enqueue([
+            {
+              cg: "cg_hug",
+              sfx: "climax",
+              speaker: "narration",
+              text: "အမှောင်ထဲမှာ စကားလုံးတွေ အားလုံး ရပ်တန့်သွားတယ်။ ကျွန်တော် သူ့ကို ရင်ခွင်ထဲ တင်းတင်းကျပ်ကျပ် ဆွဲဖက်လိုက်တော့ Su ကလည်း ကျွန်တော့်ခါးကို ပြန်ဖက်ပြီး ရင်ဘတ်ပေါ် ခေါင်းမှီထားတယ်။"
+            },
+            {
+              speaker: "su",
+              text: "ကို... ချစ်ကို ဒီလိုပဲ ဖက်ထားပေး..."
+            },
+            {
+              speaker: "narration",
+              text: "သူ့ကိုယ်ငွေ့နွေးနွေးလေးနဲ့ မွှေးရနံ့က ကျွန်တော့်စိတ်ကို အကုန်ဖမ်းစားထားတယ်။ နှလုံးခုန်သံချင်း တစ်သားတည်း ဖြစ်နေတဲ့အချိန်...",
+              choices: [
+                {
+                  text: "သူ့မျက်နှာလေးကို ညင်သာစွာ မော့ကြည့်ပြီး နှုတ်ခမ်းတွေဆီ တိုးကပ် နမ်းလိုက်မယ်",
+                  delta: 10,
+                  next: runHotEnding
+                },
+                {
+                  text: "သူ့နဖူးလေးကိုပဲ ခပ်ဖွဖွ နမ်းပြီး ခဏနောက်ဆုတ်လိုက်မယ်",
+                  delta: -8,
+                  next: runAlmostEndingFromHug
+                }
+              ]
+            }
+          ]);
+        } else {
+          enqueue([
+            {
+              speaker: "narration",
+              text: "နှစ်ယောက်သား အနီးကပ်ဆုံးအချိန်... တစ်ယောက်မျက်ဝန်းကို တစ်ယောက် စူးစိုက်ကြည့်နေတုန်း...",
+              choices: [
+                {
+                  text: "အရဲစွန့်ပြီး သူ့လက်ကို လှမ်းဆွဲလိုက်မယ်",
+                  delta: 4,
+                  next: runAlmostEndingLow
+                },
+                {
+                  text: "ဘာမှ မလုပ်သေးဘဲ တိတ်တဆိတ် ရပ်နေမယ်",
+                  delta: -4,
+                  next: runAlmostEndingLow
+                }
+              ]
+            }
+          ]);
+        }
+      }
+
+      function runHotEnding() {
+        enqueue([
+          {
+            cg: "cg_kiss",
+            sfx: "climax",
+            speaker: "narration",
+            text: "အမှောင်ရုံးခန်းထဲ မြို့မီးရောင် မှိန်ပျပျအောက်မှာ ကျွန်တော် သူ့ပါးလေးကို အုပ်ကိုင်ပြီး ညင်သာစွာကနေ ပြင်းပြတဲ့အနမ်းဆီ ဆွဲခေါ်လိုက်မိတယ်။"
+          },
+          {
+            speaker: "su",
+            text: "အွန်း... ကို..."
+          },
+          {
+            speaker: "narration",
+            text: "တစ်ညနေလုံး ခပ်တည်တည် ဟန်ဆောင်ထားရသမျှ... ထိန်းချုပ်ထားရသမျှ... ဒီအနမ်းတစ်ချက်ထဲမှာ အားလုံး အရည်ပျော်သွားခဲ့ပြီ။"
+          },
+          {
+            speaker: "su",
+            text: "နောက်နေ့ ရုံးမှာ... ကို့ကို မသိသလို ဟန်ဆောင်ရဦးမှာ တော်တော်ခက်တော့မယ်..."
+          },
+          {
+            speaker: "narration",
+            text: "မီးမလာသေးတဲ့ ဒီညမှာတော့ ဘယ်သူမှ ကျွန်တော်တို့ကို မနှောင့်ယှက်နိုင်တော့ဘူး။"
+          },
+          { action: () => showEndScreen("HOT") }
+        ]);
+      }
+
+      function runAlmostEndingFromHug() {
+        enqueue([
+          {
+            fx: "lightOn",
+            heartbeat: false,
+            sfx: "awkward",
+            cg: "cg_almost",
+            speaker: "narration",
+            text: "*တျောက်! တျောက်!* မီးချောင်းတွေ ရုတ်တရက် ပြန်လင်းထွက်လာတယ်။"
+          },
+          {
+            speaker: "narration",
+            text: "မီးရောင်အဖြူစူးစူးအောက်မှာ နှစ်ယောက်သား နီးလွန်းတဲ့အနေအထားနဲ့ တစ်ယောက်ကိုတစ်ယောက် အံ့ဩတကြီး စိုက်ကြည့်မိကြတယ်။"
+          },
+          {
+            speaker: "su",
+            text: "ကို... မီး... ပြန်လာပြီ!"
+          },
+          {
+            speaker: "narration",
+            text: "မျက်နှာတွေ ရဲခနဲဖြစ်ပြီး ဘာဆက်ပြောရမှန်းမသိတဲ့ တိတ်ဆိတ်မှုလေးက တစ်ခန်းလုံးကို လွှမ်းသွားတယ်။"
+          },
+          { action: () => showEndScreen("ALMOST") }
+        ]);
+      }
+
+      function runAlmostEndingLow() {
+        enqueue([
+          {
+            fx: "lightOn",
+            heartbeat: false,
+            sfx: "awkward",
+            cg: "cg_almost",
+            speaker: "narration",
+            text: "*တျောက်!* မျက်စိကျိန်းမတတ် မီးချောင်းတွေ ရုတ်တရက် ပြန်လင်းသွားတယ်။"
+          },
+          {
+            speaker: "narration",
+            text: "အနီးကပ်ဖြစ်နေတဲ့ နှစ်ယောက်သား လန့်ဖြန့်ပြီး အကြည့်ချင်းဆုံမိချိန် ပါးပြင်တွေ နီမြန်းကုန်တယ်။"
+          },
+          {
+            speaker: "su",
+            text: "ဟင်... မီးပြန်လာပြီပဲ..."
+          },
+          {
+            speaker: "narration",
+            text: "ဘယ်သူမှ အရင်စကားမစနိုင်ဘဲ အနေခက်တဲ့ တိတ်ဆိတ်မှုကြီးက ညရုံးခန်းထဲ ကျန်ရစ်ခဲ့တယ်။ မီးပျက်တဲ့ညက ဒီလိုပဲ ရပ်တန့်သွားခဲ့တယ်..."
+          },
+          { action: () => showEndScreen("ALMOST") }
+        ]);
+      }
+
+      /* ---------------------------------------------------------------
+         8. Visual Rendering & UI Updates
+      --------------------------------------------------------------- */
+      function setTension(val) {
+        state.tension = Math.max(0, Math.min(100, Math.round(val)));
+        const pct = state.tension;
+        el.tensionFill.style.width = pct + "%";
+        el.tensionPct.textContent = pct + "%";
+
+        const norm = pct / 100;
+        const glowAlpha = (0.08 + norm * 0.42).toFixed(2);
+        const warm = state.heartbeatActive ? (norm * 0.35).toFixed(2) : "0";
+        document.documentElement.style.setProperty("--tension", norm.toFixed(2));
+        document.documentElement.style.setProperty("--glow-alpha", glowAlpha);
+        document.documentElement.style.setProperty("--glow-warm", warm);
+        el.edgeGlow.classList.toggle("pulse", pct >= 60 || state.heartbeatActive);
+      }
+
+      function renderVisuals() {
+        // Background
+        const bgAsset = assets[state.bg];
+        if (bgAsset && bgAsset.loaded && bgAsset.processedUrl) {
+          el.bgImg.src = bgAsset.processedUrl;
+          el.bgImg.style.display = "block";
+          el.bgFallback.style.display = "none";
+        } else {
+          el.bgImg.style.display = "none";
+          el.bgFallback.style.display = "flex";
+          el.bgFallback.className = "";
+          if (state.bg === "bg_office_night") el.bgFallback.classList.add("night");
+          else if (state.bg === "bg_office_blackout") el.bgFallback.classList.add("blackout");
+        }
+
+        // Sprites
+        el.stageLayer.classList.toggle("step-closer", !!state.stepCloser);
+        el.stageLayer.style.opacity = state.cg ? "0" : "1";
+
+        const renderChar = (slotEl, imgEl, fbEl, key, isActive) => {
+          if (!key) {
+            slotEl.classList.add("hidden");
+            slotEl.classList.remove("active", "dim");
+            return;
+          }
+          slotEl.classList.remove("hidden");
+          slotEl.classList.toggle("active", isActive);
+          slotEl.classList.toggle("dim", !isActive);
+
+          const a = assets[key];
+          if (a && a.loaded && a.processedUrl) {
+            imgEl.src = a.processedUrl;
+            imgEl.style.display = "block";
+            fbEl.style.display = "none";
+          } else {
+            imgEl.style.display = "none";
+            fbEl.style.display = "flex";
+          }
+        };
+
+        renderChar(el.charBhone, el.bhoneImg, el.bhoneFallback, state.bhone, state.speaker === "bhone");
+        renderChar(el.charSu, el.suImg, el.suFallback, state.su, state.speaker === "su");
+
+        // CG Layer
+        if (state.cg) {
+          el.cgLayer.classList.add("show");
+          const a = assets[state.cg];
+          if (a && a.loaded && a.processedUrl) {
+            el.cgImg.src = a.processedUrl;
+            el.cgImg.style.display = "block";
+            el.cgImg.classList.add("ken-burns");
+            el.cgFallback.style.display = "none";
+          } else {
+            el.cgImg.style.display = "none";
+            el.cgImg.classList.remove("ken-burns");
+            el.cgFallback.style.display = "flex";
+            el.cgFallbackSub.textContent = state.cg + ".PNG";
+            if (state.cg === "cg_hug") {
+              el.cgFallbackTag.textContent = "SPECIAL CG • HUG";
+              el.cgFallbackTitle.textContent = "အမှောင်ထဲက ပွေ့ဖက်မှု";
+            } else if (state.cg === "cg_kiss") {
+              el.cgFallbackTag.textContent = "HOT ENDING CG • KISS";
+              el.cgFallbackTitle.textContent = "လျှို့ဝှက်အချိန်ပို အနမ်း";
+            } else {
+              el.cgFallbackTag.textContent = "ALMOST ENDING CG";
+              el.cgFallbackTitle.textContent = "မီးပြန်လာတဲ့ အခိုက်အတန့်";
+            }
+          }
+        } else {
+          el.cgLayer.classList.remove("show");
+          el.cgImg.classList.remove("ken-burns");
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         9. Dialogue Engine & Typewriter
+      --------------------------------------------------------------- */
+      function enqueue(steps) {
+        state.queue.push(...steps);
+        nextStep();
+      }
+
+      function stopTyping() {
+        if (state.typeTimer) {
+          clearInterval(state.typeTimer);
+          state.typeTimer = null;
+        }
+        state.typing = false;
+      }
+
+      function typeText(text) {
+        stopTyping();
+        state.fullText = text || "";
+        el.dialogueText.textContent = "";
+        el.nextIndicator.classList.remove("show");
+        state.typing = true;
+
+        let i = 0;
+        const speed = 22;
+        state.typeTimer = window.setInterval(() => {
+          if (i >= state.fullText.length) {
+            finishTyping();
+            return;
+          }
+          el.dialogueText.textContent += state.fullText.charAt(i++);
+        }, speed);
+      }
+
+      function finishTyping() {
+        stopTyping();
+        el.dialogueText.textContent = state.fullText;
+        if (state.pendingChoice) {
+          showChoices(state.pendingChoice);
+        } else if (!state.ended) {
+          el.nextIndicator.classList.add("show");
+        }
+      }
+
+      function triggerFlash(type) {
+        el.flashLayer.classList.remove("blackout-anim", "light-on-anim");
+        void el.flashLayer.offsetWidth;
+        if (type === "blackout") {
+          audio.blackout();
+          el.flashLayer.classList.add("blackout-anim");
+        } else if (type === "lightOn") {
+          audio.flicker();
+          el.flashLayer.classList.add("light-on-anim");
+        }
+      }
+
+      function showChoices(choices) {
+        el.choicesBox.innerHTML = "";
+        choices.forEach((ch) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "choice-btn";
+          btn.textContent = ch.text;
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (state.inputLock) return;
+            state.inputLock = true;
+            audio.unlock();
+            audio.choice();
+
+            if (typeof ch.delta === "number") {
+              setTension(state.tension + ch.delta);
+            }
+            if (ch.bhone) state.bhone = ch.bhone;
+            if (ch.su) state.su = ch.su;
+            if (typeof ch.stepCloser === "boolean") state.stepCloser = ch.stepCloser;
+
+            el.choicesBox.classList.remove("show");
+            el.choicesBox.innerHTML = "";
+            state.pendingChoice = null;
+            renderVisuals();
+
+            window.setTimeout(() => {
+              state.inputLock = false;
+              if (typeof ch.next === "function") ch.next();
+            }, 120);
+          });
+          el.choicesBox.appendChild(btn);
+        });
+        el.choicesBox.classList.add("show");
+      }
+
+      function nextStep() {
+        if (state.ended) return;
+        const step = state.queue.shift();
+        if (!step) return;
+
+        if (typeof step.action === "function") {
+          step.action();
+          return;
+        }
+
+        if (step.fx) triggerFlash(step.fx);
+        if (step.sfx === "climax") audio.climax();
+        if (step.sfx === "awkward") audio.awkward();
+
+        if (step.bg !== undefined) state.bg = step.bg;
+        if (step.su !== undefined) state.su = step.su;
+        if (step.bhone !== undefined) state.bhone = step.bhone;
+        if (step.cg !== undefined) state.cg = step.cg;
+        if (step.stepCloser !== undefined) state.stepCloser = step.stepCloser;
+
+        if (step.heartbeat === true && !state.heartbeatActive) {
+          state.heartbeatActive = true;
+          audio.startHeartbeat();
+          setTension(state.tension);
+        } else if (step.heartbeat === false) {
+          state.heartbeatActive = false;
+          audio.stopHeartbeat();
+          setTension(state.tension);
+        }
+
+        state.speaker = step.speaker || "narration";
+        if (state.speaker === "su") {
+          el.speakerTag.textContent = "SuMyatHtet";
+          el.speakerTag.className = "su";
+          el.dialogueBox.classList.remove("narration");
+        } else if (state.speaker === "bhone") {
+          el.speakerTag.textContent = "BhoneMyatThway";
+          el.speakerTag.className = "bhone";
+          el.dialogueBox.classList.remove("narration");
+        } else {
+          el.speakerTag.textContent = "";
+          el.speakerTag.className = "narration";
+          el.dialogueBox.classList.add("narration");
+        }
+
+        state.pendingChoice = step.choices || null;
+        el.choicesBox.classList.remove("show");
+        el.choicesBox.innerHTML = "";
+        renderVisuals();
+        typeText(step.text || "");
+      }
+
+      function handleAdvance() {
+        if (state.ended || state.inputLock || state.cgHidden) return;
+        audio.unlock();
+        if (state.typing) {
+          audio.click();
+          finishTyping();
+          return;
+        }
+        if (state.pendingChoice) return;
+        audio.click();
+        state.inputLock = true;
+        window.setTimeout(() => { state.inputLock = false; }, 120);
+        nextStep();
+      }
+
+      /* ---------------------------------------------------------------
+         10. End Screen & Restart
+      --------------------------------------------------------------- */
+      function showEndScreen(type) {
+        state.ended = true;
+        state.lastEndType = type;
+        state.heartbeatActive = false;
+        audio.stopHeartbeat();
+        stopTyping();
+
+        if (type === "HOT") {
+          state.cg = "cg_kiss";
+          el.endBadge.textContent = "HOT ENDING";
+          el.endMeta.textContent = `Tension: ${state.tension}% • မီးပျက်တဲ့ညမှာ အချစ်တွေ အကုန်ပွင့်ထွက်သွားခဲ့ပြီ။`;
+        } else {
+          state.cg = "cg_almost";
+          el.endBadge.textContent = "ALMOST ENDING";
+          el.endMeta.textContent = `Tension: ${state.tension}% • နောက်တစ်ကြိမ် ရဲရဲတင်းတင်း ရွေးချယ်ပြီး HOT ENDING ကို ရှာကြည့်ပါ။`;
+        }
+
+        renderVisuals();
+        el.uiLayer.classList.add("cg-hidden");
+        el.endScreen.classList.remove("cg-only");
+        el.endScreen.classList.add("show");
+      }
+
+      function resetGame(showTitle = false) {
+        stopTyping();
+        audio.stopHeartbeat();
+        state.tension = 20;
+        state.bg = "bg_office_evening";
+        state.su = null;
+        state.bhone = null;
+        state.cg = null;
+        state.stepCloser = false;
+        state.heartbeatActive = false;
+        state.speaker = "narration";
+        state.fullText = "";
+        state.queue = [];
+        state.ended = false;
+        state.cgHidden = false;
+        state.pendingChoice = null;
+        state.inputLock = false;
+
+        el.choicesBox.classList.remove("show");
+        el.choicesBox.innerHTML = "";
+        el.uiLayer.classList.remove("cg-hidden");
+        el.cgRestoreBtn.classList.remove("show");
+        el.btnCgView.classList.remove("active");
+        el.endScreen.classList.remove("show", "cg-only");
+
+        setTension(20);
+        renderVisuals();
+
+        if (showTitle) {
+          el.titleScreen.classList.remove("hidden");
+        } else {
+          el.titleScreen.classList.add("hidden");
+          runAct1Start();
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         11. Image Manager Modal
+      --------------------------------------------------------------- */
+      function updateTitleStatus() {
+        const count = ASSET_KEYS.filter((m) => assets[m.key].loaded).length;
+        el.titleStatus.textContent = `12 PNG Slots • ${count}/12 Loaded`;
+      }
+
+      function renderModalList() {
+        el.slotList.innerHTML = "";
+        ASSET_KEYS.forEach((m) => {
+          const a = assets[m.key];
+          const row = document.createElement("div");
+          row.className = "slot-row";
+
+          const info = document.createElement("div");
+          info.className = "slot-info";
+          const name = document.createElement("div");
+          name.className = "slot-name";
+          name.textContent = m.label;
+          const status = document.createElement("span");
+          status.className = "slot-status" + (a.loaded ? " loaded" : "");
+          status.textContent = a.loaded ? "Loaded" : "Fallback";
+          info.appendChild(name);
+          info.appendChild(status);
+
+          const label = document.createElement("label");
+          label.className = "slot-upload-btn";
+          label.textContent = a.loaded ? "ပြောင်းမည်" : "ထည့်မည်";
+          const input = document.createElement("input");
+          input.type = "file";
+          input.accept = "image/*";
+          input.addEventListener("change", (ev) => {
+            const file = ev.target.files && ev.target.files[0];
+            if (file) applyUploadedFile(m.key, file);
+            ev.target.value = "";
+          });
+          label.appendChild(input);
+
+          row.appendChild(info);
+          row.appendChild(label);
+          el.slotList.appendChild(row);
+        });
+      }
+
+      /* ---------------------------------------------------------------
+         12. Event Listeners
+      --------------------------------------------------------------- */
+      el.btnStart.addEventListener("click", () => {
+        audio.unlock();
+        audio.click();
+        resetGame(false);
+      });
+
+      el.btnTitleAssets.addEventListener("click", () => {
+        audio.unlock();
+        audio.click();
+        renderModalList();
+        el.assetModal.classList.add("show");
+      });
+
+      el.btnAssets.addEventListener("click", () => {
+        audio.unlock();
+        audio.click();
+        renderModalList();
+        el.assetModal.classList.add("show");
+      });
+
+      el.btnCloseModal.addEventListener("click", () => {
+        audio.click();
+        el.assetModal.classList.remove("show");
+      });
+
+      el.bulkFileInput.addEventListener("change", (ev) => {
+        const files = Array.from(ev.target.files || []);
+        files.forEach((f) => {
+          const matchedKey = matchFileToKey(f.name);
+          if (matchedKey) applyUploadedFile(matchedKey, f);
+        });
+        ev.target.value = "";
+      });
+
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          audio.click();
+          cutoutMode = btn.dataset.mode;
+          document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          reprocessAllSprites();
+        });
+      });
+
+      el.btnCgView.addEventListener("click", () => {
+        audio.unlock();
+        audio.click();
+        if (state.ended) {
+          el.endScreen.classList.toggle("cg-only");
+          el.cgRestoreBtn.classList.toggle("show", el.endScreen.classList.contains("cg-only"));
+          return;
+        }
+        state.cgHidden = !state.cgHidden;
+        el.uiLayer.classList.toggle("cg-hidden", state.cgHidden);
+        el.btnCgView.classList.toggle("active", state.cgHidden);
+        el.cgRestoreBtn.classList.toggle("show", state.cgHidden);
+      });
+
+      el.cgRestoreBtn.addEventListener("click", () => {
+        audio.click();
+        state.cgHidden = false;
+        el.uiLayer.classList.remove("cg-hidden");
+        el.endScreen.classList.remove("cg-only");
+        el.btnCgView.classList.remove("active");
+        el.cgRestoreBtn.classList.remove("show");
+      });
+
+      el.btnSound.addEventListener("click", () => {
+        audio.unlock();
+        audio.muted = !audio.muted;
+        el.btnSound.textContent = audio.muted ? "🔇" : "🔊";
+        if (audio.muted) {
+          audio.stopHeartbeat();
+        } else if (state.heartbeatActive && !state.ended) {
+          audio.startHeartbeat();
+          audio.click();
+        }
+      });
+
+      el.btnRestart.addEventListener("click", () => {
+        audio.unlock();
+        audio.click();
+        resetGame(false);
+      });
+
+      el.btnPlayAgain.addEventListener("click", () => {
+        audio.unlock();
+        audio.click();
+        resetGame(false);
+      });
+
+      el.btnEndCg.addEventListener("click", () => {
+        audio.click();
+        el.endScreen.classList.add("cg-only");
+        el.cgRestoreBtn.classList.add("show");
+      });
+
+      el.dialogueWrap.addEventListener("click", handleAdvance);
+      el.dialogueWrap.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleAdvance();
+        }
+      });
+
+      /* ---------------------------------------------------------------
+         13. Boot
+      --------------------------------------------------------------- */
+      setTension(20);
+      renderVisuals();
+      renderModalList();
+      updateTitleStatus();
+      probeAllAssets();
+    })();
+  </script>
+</body>
+</html>
